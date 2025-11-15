@@ -317,6 +317,11 @@ angular.module('portainer.docker').controller('CreateNetworkController', [
         .then(function success(data) {
           $scope.availableNetworkDrivers = data;
           $scope.availableNetworkDrivers = _.filter($scope.availableNetworkDrivers, (driver) => driver !== 'host' && driver !== 'null');
+          // Ensure a sensible default: if current default isn't available (e.g. Windows without 'bridge'),
+          // prefer 'nat' when present, otherwise leave empty to show "Select a driver" placeholder.
+          if (!$scope.availableNetworkDrivers.includes($scope.config.Driver)) {
+            $scope.config.Driver = $scope.availableNetworkDrivers.includes('nat') ? 'nat' : '';
+          }
         })
         .catch(function error(err) {
           Notifications.error('Failure', err, 'Unable to retrieve network drivers');
