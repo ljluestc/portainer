@@ -237,7 +237,22 @@ class KubernetesApplicationHelper {
         const volKeys = _.filter(config.overridenKeys, (item) => item.type === 'FILESYSTEM');
         const groupedVolKeys = _.groupBy(volKeys, 'path');
         _.forEach(groupedVolKeys, (items, path) => {
-          const volumeName = generatedApplicationConfigVolumeName(app.Name);
+          // build a deterministic, DNS-1123 compatible volume name so edits/patches are stable
+          const safePath = (path || '')
+            .toLowerCase()
+            .replace(/[^a-z0-9\-]/g, '-') // replace invalid chars
+            .replace(/-+/g, '-') // collapse dashes
+            .replace(/^-|-$/g, ''); // trim leading/trailing dashes
+          let baseName = `config-${(app.Name || '').toLowerCase().replace(/[^a-z0-9\-]/g, '-')}`;
+          if (baseName.length > 20) {
+            baseName = baseName.slice(0, 20);
+          }
+          const suffix = safePath ? `-${safePath}` : '';
+          let volumeName = `${baseName}${suffix}`;
+          // Kubernetes volume name max length is 63 chars
+          if (volumeName.length > 63) {
+            volumeName = volumeName.slice(0, 63);
+          }
           const configurationName = config.selectedConfiguration.metadata.name;
           const itemsMap = _.map(items, (item) => {
             const entry = new KubernetesApplicationVolumeEntryPayload();
